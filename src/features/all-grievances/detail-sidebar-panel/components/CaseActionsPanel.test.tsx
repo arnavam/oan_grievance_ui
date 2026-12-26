@@ -74,7 +74,7 @@ describe('CaseActionsPanel', () => {
     const exe = new File(['x'], 'virus.exe', { type: 'application/x-msdownload' });
 
     fireEvent.change(screen.getByLabelText('Supporting Documents'), { target: { files: [file, exe] } });
-    expect(screen.getByText('bank_statement.pdf')).toBeInTheDocument();
+    expect(await screen.findByText('bank_statement.pdf')).toBeInTheDocument();
     expect(screen.queryByText('virus.exe')).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(/Some files were skipped/);
 

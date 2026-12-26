@@ -137,6 +137,7 @@ describe('ResponseForm', () => {
     fireEvent.click(screen.getByRole('button', { name: /Select Action/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     fireEvent.change(screen.getByLabelText('Supporting Documents'), { target: { files: [file] } });
+    await screen.findByText('site_visit.jpg');
     fillAndSubmit();
 
     await waitFor(() => expect(onExecuteAction).toHaveBeenCalled());
@@ -303,17 +304,17 @@ describe('ResponseForm — voice response', () => {
     expect(onExecuteAction).not.toHaveBeenCalled();
   });
 
-  it('counts the documents picked here towards the limit on one response', () => {
+  it('counts the documents picked here towards the limit on one response', async () => {
     renderForm(vi.fn().mockResolvedValue({}), true);
     expect(screen.getByRole('button', { name: 'Record voice response' })).toBeEnabled();
 
     fireEvent.change(screen.getByLabelText('Supporting Documents'), {
       target: {
-        files: Array.from({ length: 5 }, (_, i) => new File(['x'], `memo${i}.pdf`, { type: 'application/pdf' })),
+        files: Array.from({ length: 5 }, (_, i) => new File([`memo${i}`], `memo${i}.pdf`, { type: 'application/pdf' })),
       },
     });
 
-    expect(screen.getByRole('button', { name: 'Record voice response' })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Record voice response' })).toBeDisabled());
   });
 
   it('explains, and still allows a written response, where the browser cannot record', async () => {

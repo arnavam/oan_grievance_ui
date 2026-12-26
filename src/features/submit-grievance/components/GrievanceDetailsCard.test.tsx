@@ -95,14 +95,14 @@ function Harness({ initial, onNext }: { initial: Initial; onNext: () => void }) 
   const [attachments, setAttachments] = useState<WizardAttachment[]>(() =>
     Array.from({ length: initial.extraAttachments ?? 0 }, (_, i) => ({
       key: `extra-${i}`,
-      file: new File(['x'], `extra-${i}.png`, { type: 'image/png' }),
+      file: new File([`extra-${i}`], `extra-${i}.png`, { type: 'image/png' }),
       fileName: `extra-${i}.png`,
     })).concat(
     initial.attachmentFileName
       ? [
           {
             key: initial.attachmentFileName,
-            file: new File(['x'], initial.attachmentFileName, {
+            file: new File([initial.attachmentFileName], initial.attachmentFileName, {
               type: initial.attachmentFileName.endsWith('.pdf') ? 'application/pdf' : 'image/png',
             }),
             fileName: initial.attachmentFileName,
@@ -575,26 +575,26 @@ describe('Step 2 — the attachment-limit note', () => {
 
   const pick = (names: string[]) =>
     fireEvent.change(screen.getByLabelText('Supporting Documents'), {
-      target: { files: names.map((name) => new File(['x'], name, { type: 'image/png' })) },
+      target: { files: names.map((name) => new File([name], name, { type: 'image/png' })) },
     });
 
-  it('drops the "only N more files" note once a file is removed', () => {
+  it('drops the "only N more files" note once a file is removed', async () => {
     renderStep({ ...COMPLETE, extraAttachments: 3 });
 
     pick(['a.png', 'b.png', 'c.png']);
-    expect(screen.getByText(/Only 2 more files could be added/)).toBeInTheDocument();
+    expect(await screen.findByText(/Only 2 more files could be added/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove a.png' }));
 
     expect(screen.queryByText(/Only 2 more files could be added/)).not.toBeInTheDocument();
   });
 
-  it('drops the note when the recording is deleted', () => {
+  it('drops the note when the recording is deleted', async () => {
     renderStep({ ...COMPLETE, extraAttachments: 2 });
 
     fireEvent.click(screen.getByText('mock-record'));
     pick(['a.png', 'b.png', 'c.png']);
-    expect(screen.getByText(/Only 2 more files could be added/)).toBeInTheDocument();
+    expect(await screen.findByText(/Only 2 more files could be added/)).toBeInTheDocument();
     fireEvent.click(screen.getByText('mock-remove'));
 
     expect(screen.queryByText(/Only 2 more files could be added/)).not.toBeInTheDocument();
@@ -608,13 +608,13 @@ describe('Step 2 — rejected-file notes', () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ data: { areas: [], count: 0 } }) } as Response);
   });
 
-  it('keeps the note about a refused file when an unrelated attachment is removed', () => {
+  it('keeps the note about a refused file when an unrelated attachment is removed', async () => {
     renderStep({ ...COMPLETE, attachmentFileName: 'evidence.pdf' });
 
     fireEvent.change(screen.getByLabelText('Supporting Documents'), {
-      target: { files: [new File(['x'], 'notes.exe', { type: 'application/x-msdownload' }), new File(['x'], 'ok.png', { type: 'image/png' })] },
+      target: { files: [new File(['x'], 'notes.exe', { type: 'application/x-msdownload' }), new File(['y'], 'ok.png', { type: 'image/png' })] },
     });
-    expect(screen.getByText(/Not attached: notes\.exe/)).toBeInTheDocument();
+    expect(await screen.findByText(/Not attached: notes\.exe/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove evidence.pdf' }));
 
