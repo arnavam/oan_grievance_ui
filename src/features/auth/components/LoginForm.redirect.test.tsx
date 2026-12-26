@@ -35,7 +35,12 @@ const SUBMITTER = {
 const ADMIN = {
   roles: ['Grievance Admin'],
   userType: 'staff',
-  permissions: ['Grievance:read', 'Grievance:report', 'Grievance SLA Rule:write'],
+  permissions: [
+    'Grievance:read',
+    'Grievance:report',
+    'Grievance SLA Rule:write',
+    'capability:grievance.officer_desk',
+  ],
 };
 
 async function signInAs(user: {

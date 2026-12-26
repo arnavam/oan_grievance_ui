@@ -27,6 +27,7 @@ const officer: Viewer = {
     "Grievance:write",
     "Grievance:report",
     "Grievance RBAC Assignment:read",
+    "capability:grievance.officer_desk",
   ],
 };
 const admin: Viewer = {
