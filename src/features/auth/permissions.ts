@@ -6,6 +6,9 @@ import { ORGANISATION_ROUTE, type OrganisationKind } from '@/lib/organisationKin
  *   2. Permissions (`"<DocType>:<right>"`, `/auth/me`'s `data.permissions`) refine screens,
  *      the sidebar and buttons.
  *
+ * The list also carries `capability:<app>.<name>`: facts the backend derives from its own records,
+ * checked like any other permission.
+ *
  * Display only: the backend checks the user's permissions on every call, whatever view is shown.
  */
 export type UserType = 'submitter' | 'staff';
@@ -29,6 +32,11 @@ export const ACCESS = {
   manageNotifications: { userType: 'staff', anyOf: ['Notification:write'] },
   allDepartments: { anyOf: ['Grievance:view_all_departments'] },
 } as const satisfies Record<string, Access>;
+
+/** What a view needs before anything in it is shown: the staff view is for those on an officer desk. */
+const VIEW_ACCESS: Partial<Record<UserType, readonly string[]>> = {
+  staff: ['capability:grievance.officer_desk'],
+};
 
 const organisationScreen: Access = { userType: 'submitter', anyOf: ['Grievance Organization:create'] };
 
@@ -87,6 +95,8 @@ export function resolveUserType(loginKey: unknown, permissions: readonly string[
 export function allows(viewer: Viewer | null | undefined, access: Access): boolean {
   if (!viewer) return false;
   if (access.userType && access.userType !== viewer.userType) return false;
+  const viewNeeds = viewer.userType ? (VIEW_ACCESS[viewer.userType] ?? []) : [];
+  if (!viewNeeds.every((permission) => viewer.permissions?.includes(permission))) return false;
   return access.anyOf.some((permission) => viewer.permissions?.includes(permission));
 }
 

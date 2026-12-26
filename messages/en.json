@@ -2,7 +2,7 @@
   "noAccess": {
     "pageTitle": "No Access",
     "heading": "No access assigned yet",
-    "body": "Your account isn't assigned a recognized role in the grievance portal. Please contact your administrator to get one assigned. Or you may have used the other sign-in option: sign out and choose it."
+    "body": "Your account isn't assigned a recognized role or officer desk in the grievance portal. Please contact your administrator to get one assigned. Or you may have used the other sign-in option: sign out and choose it."
   },
   "register": {
     "account": {
