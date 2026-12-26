@@ -24,6 +24,7 @@ import {
 import { AnimatedSelect } from "@/components/submitter-identity/SI-Dropdown";
 import {
   screenAttachments,
+  splitIdenticalFiles,
   WIZARD_ATTACHMENT_EXTENSIONS,
   WIZARD_ATTACHMENT_MIME_TYPES,
   type WizardAttachment,
@@ -261,16 +262,18 @@ export function GrievanceDetailsCard({
     };
   });
 
-  const handleFiles = (picked: File[]) => {
+  const handleFiles = async (picked: File[]) => {
     if (picked.length === 0) return;
 
     // The backend refuses a file by type or size only after the ticket exists, so refuse it here, by name.
-    const { accepted: files, wrongType, tooLarge } = screenAttachments(picked, WIZARD_ATTACHMENT_MIME_TYPES, limits.maxFileBytes);
+    const { accepted, wrongType, tooLarge } = screenAttachments(picked, WIZARD_ATTACHMENT_MIME_TYPES, limits.maxFileBytes);
+    const { unique: files, repeats } = await splitIdenticalFiles(attachments.map((item) => item.file), accepted);
     const rejectedNotes = [
       wrongType.length > 0 ? t("fileWrongType", { names: wrongType.map((f) => f.name).join(", ") }) : null,
       tooLarge.length > 0
         ? t("fileTooLarge", { names: tooLarge.map((f) => f.name).join(", "), max: maxMb })
         : null,
+      ...repeats.map((r) => tDocs("identical", r)),
     ].filter(Boolean);
     if (files.length === 0) {
       setError(rejectedNotes.join(" "));

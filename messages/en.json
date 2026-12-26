@@ -744,6 +744,7 @@
     }
   },
   "supportingDocuments": {
+    "identical": "{name} is identical to {original}. Only one was added.",
     "label": "Supporting Documents",
     "prompt": "<strong>Click to upload</strong> or drag and drop",
     "hint": "PDF, JPG or PNG up to {max}MB each",

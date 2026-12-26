@@ -131,6 +131,34 @@ export function screenAttachments(
 }
 
 /**
+ * Splits picked files into new ones and repeats, by content: a repeat is byte for byte the
+ * same as a file already held, or one earlier in the same pick. The backend refuses the whole
+ * request for these, so they are dropped here, where the person can see which.
+ */
+export async function splitIdenticalFiles(
+  held: File[],
+  picked: File[]
+): Promise<{ unique: File[]; repeats: { name: string; original: string }[] }> {
+  const unique: File[] = [];
+  const repeats: { name: string; original: string }[] = [];
+  const bytes = async (file: File) => new Uint8Array(await file.arrayBuffer());
+  for (const file of picked) {
+    let original: File | undefined;
+    for (const other of [...held, ...unique]) {
+      if (other.size !== file.size) continue;
+      const [a, b] = await Promise.all([bytes(file), bytes(other)]);
+      if (a.every((byte, i) => byte === b[i])) {
+        original = other;
+        break;
+      }
+    }
+    if (original) repeats.push({ name: file.name, original: original.name });
+    else unique.push(file);
+  }
+  return { unique, repeats };
+}
+
+/**
  * One row in the submission wizard's attachment list — a file picked in this
  * session and held in memory. Nothing reaches the backend until the
  * grievance is filed; `ReviewAndSubmitCard` uploads the staged files to the

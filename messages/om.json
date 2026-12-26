@@ -744,6 +744,7 @@
     }
   },
   "supportingDocuments": {
+    "identical": "{name} fi {original} tokkuma. Tokko qofatu dabalame.",
     "label": "Sanadoota Deeggarsaa",
     "prompt": "<strong>Fe'uuf cuqaasi</strong> ykn harkisii buusi",
     "hint": "PDF, JPG ykn PNG tokkoon tokkoon hanga {max}MB",

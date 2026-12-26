@@ -744,6 +744,7 @@
     }
   },
   "supportingDocuments": {
+    "identical": "{name} ከ{original} ጋር አንድ አይነት ነው። አንዱ ብቻ ተጨምሯል።",
     "label": "ደጋፊ ሰነዶች",
     "prompt": "<strong>ለመስቀል ይጫኑ</strong> ወይም ጎትተው ይጣሉ",
     "hint": "PDF፣ JPG ወይም PNG እያንዳንዱ እስከ {max}MB",
