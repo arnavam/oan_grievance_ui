@@ -25,6 +25,8 @@ export interface Access {
 export const ACCESS = {
   submitGrievance: { userType: 'submitter', anyOf: ['Grievance:create'] },
   manageCase: { userType: 'staff', anyOf: ['Grievance:write'] },
+  /** Either view: a Development Agent answers a case from the agent portal when the backend offers the action. */
+  respondToCase: { anyOf: ['Grievance:write'] },
   exportCase: { anyOf: ['Grievance:export'] },
   manageNotifications: { userType: 'staff', anyOf: ['Notification:write'] },
   allDepartments: { anyOf: ['Grievance:view_all_departments'] },

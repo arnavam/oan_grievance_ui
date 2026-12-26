@@ -113,7 +113,10 @@ const AnimatedDropdown = ({
 
 interface ResponseFormProps {
   ticketNumber: string;
+  /** Whether the viewer may respond to this case; false renders nothing. */
   canManageCase: boolean;
+  /** Off in the submitter view, which does not show internal notes. */
+  showInternalNotes?: boolean;
   /**
    * The case's `available_actions`, each carrying the response types mapped
    * onto it. Comes with the timeline, so it follows the case's state.
@@ -133,6 +136,7 @@ interface ResponseFormProps {
 export function ResponseForm({
   ticketNumber,
   canManageCase,
+  showInternalNotes = true,
   actions,
   isLoadingActions,
   onExecuteAction,
@@ -336,17 +340,19 @@ export function ResponseForm({
         >
           <FileText className="h-4 w-4" /> {tUi("caseDetailPanel.departmentResponse")}
         </button>
-        <button
-          type="button"
-          onClick={() => switchTab('internal')}
-          className={`flex-1 py-4 px-6 text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
-            activeTab === 'internal'
-              ? 'text-emerald-700 bg-emerald-50/50 border-b-2 border-emerald-500'
-              : 'text-gray-500 hover:bg-gray-50'
-          }`}
-        >
-          <AlertCircle className="h-4 w-4" /> {tUi("caseDetailPanel.internalNote")}
-        </button>
+        {showInternalNotes ? (
+          <button
+            type="button"
+            onClick={() => switchTab('internal')}
+            className={`flex-1 py-4 px-6 text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
+              activeTab === 'internal'
+                ? 'text-emerald-700 bg-emerald-50/50 border-b-2 border-emerald-500'
+                : 'text-gray-500 hover:bg-gray-50'
+            }`}
+          >
+            <AlertCircle className="h-4 w-4" /> {tUi("caseDetailPanel.internalNote")}
+          </button>
+        ) : null}
       </div>
 
       <div className="p-6 flex flex-col gap-5 flex-1">
@@ -448,23 +454,25 @@ export function ResponseForm({
                 maxFiles={documentSlots}
               />
             )}
-            <div className="z-10 relative">
-              <label htmlFor="response-internal-notes" className="block text-sm font-bold text-[#203628] mb-1.5 flex items-center gap-1.5">
-                <EyeOff className="h-4 w-4 text-gray-500" /> {tx('Internal Notes')}{' '}
-                <span className="text-gray-400 font-normal">{tx('(not visible to submitter)')}</span>
-              </label>
-              <textarea
-                id="response-internal-notes"
-                rows={3}
-                value={internalNotesResponse}
-                maxLength={RESPONSE_TEXT_MAX_LENGTH}
-                aria-describedby="response-internal-count"
-                onChange={(e) => setInternalNotesResponse(e.target.value)}
-                placeholder={tUi("caseDetailPanel.processGapsFollowUpActions")}
-                className="w-full border border-gray-300 rounded-lg px-3 py-3 text-sm text-gray-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 bg-[#fff] resize-none"
-              ></textarea>
-              <CharacterCounter id="response-internal-count" count={internalNotesResponse.length} max={RESPONSE_TEXT_MAX_LENGTH} className="mt-1 text-right" />
-            </div>
+            {showInternalNotes ? (
+              <div className="z-10 relative">
+                <label htmlFor="response-internal-notes" className="block text-sm font-bold text-[#203628] mb-1.5 flex items-center gap-1.5">
+                  <EyeOff className="h-4 w-4 text-gray-500" /> {tx('Internal Notes')}{' '}
+                  <span className="text-gray-400 font-normal">{tx('(not visible to submitter)')}</span>
+                </label>
+                <textarea
+                  id="response-internal-notes"
+                  rows={3}
+                  value={internalNotesResponse}
+                  maxLength={RESPONSE_TEXT_MAX_LENGTH}
+                  aria-describedby="response-internal-count"
+                  onChange={(e) => setInternalNotesResponse(e.target.value)}
+                  placeholder={tUi("caseDetailPanel.processGapsFollowUpActions")}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-3 text-sm text-gray-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 bg-[#fff] resize-none"
+                ></textarea>
+                <CharacterCounter id="response-internal-count" count={internalNotesResponse.length} max={RESPONSE_TEXT_MAX_LENGTH} className="mt-1 text-right" />
+              </div>
+            ) : null}
 
             <div className="flex justify-end pt-2">
               <button

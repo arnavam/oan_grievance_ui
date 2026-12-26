@@ -84,7 +84,8 @@ export function GrievanceDetailSidebar({
   // escalated or not, assigned to them or not — is the backend's call, made
   // through `available_actions`; none offered means none shown.
   const canManageCase = allows(user, ACCESS.manageCase);
-  const showCaseManagement = user?.userType === 'staff';
+  const canRespond = allows(user, ACCESS.respondToCase);
+  const isStaffView = user?.userType === 'staff';
 
   const statusOptions = useAppSelector((state) => state.metadata?.grievanceOptions?.statuses);
   // The duplicate flag carries the main ticket's type as an id ("GTYPE-00003"); the officer should read its name.
@@ -100,13 +101,16 @@ export function GrievanceDetailSidebar({
 
   if (!activeTicket) return null;
 
-  // An officer takes every action through the department response form
-  // (action, then the response type mapped onto it). A submitter has no
-  // response form, so their actions get the panel in its place.
-  // Only the current view's actions: someone who is both a submitter and an officer gets one set.
-  const availableActions = (timelineData?.available_actions ?? []).filter(
-    (action) => !action.user_type || action.user_type === user?.userType
+  // An officer move goes through the department response form (action, then the response type mapped
+  // onto it), a submitter move through the panel. The staff view offers officer moves only. The
+  // submitter view offers both: the backend sends officer moves to whoever may take them, such as a
+  // Development Agent who filed the case.
+  const actions = timelineData?.available_actions ?? [];
+  const officerActions = actions.filter(
+    (action) => action.user_type === 'staff' || (isStaffView && !action.user_type)
   );
+  const submitterActions = isStaffView ? [] : actions.filter((action) => action.user_type !== 'staff');
+  const showResponseForm = isStaffView ? canManageCase : canRespond && officerActions.length > 0;
 
   return (
     <>
@@ -159,8 +163,9 @@ export function GrievanceDetailSidebar({
               />
               <ResponseForm
                 ticketNumber={activeTicket}
-                canManageCase={canManageCase}
-                actions={availableActions}
+                canManageCase={showResponseForm}
+                showInternalNotes={isStaffView}
+                actions={officerActions}
                 isLoadingActions={!timelineData}
                 onExecuteAction={executeAction}
                 onAddNote={addNote}
@@ -169,10 +174,10 @@ export function GrievanceDetailSidebar({
                 isTerminal={isTerminal}
                 caseStatus={currentStatus}
               />
-              {timelineData && !canManageCase ? (
+              {timelineData && !isStaffView ? (
                 <CaseActionsPanel
                   key={activeTicket}
-                  actions={availableActions}
+                  actions={submitterActions}
                   caseStatus={timelineData.status ?? timelineData.current_status}
                   isSubmitting={isSubmitting}
                   onExecute={executeAction}
@@ -192,7 +197,7 @@ export function GrievanceDetailSidebar({
                   isTerminal={isTerminal}
                 />
               ) : null}
-              {showCaseManagement ? (
+              {isStaffView ? (
                 <CaseManagement
                   canManageCase={canManageCase}
                   ticketNumber={activeTicket}
