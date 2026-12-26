@@ -32,11 +32,6 @@ export function decodeRouteAccess(value: string | undefined, sub: string, portal
   }
 }
 
-/** `/auth/me` for the login card `portal`. */
-export function mePath(portal: string): string {
-  return portal ? `/api/v1/auth/me?${new URLSearchParams({ portal })}` : '/api/v1/auth/me';
-}
-
 /** Null when the backend cannot say: the caller then lets the page load and the API decide. */
 export async function fetchRouteAccess(
   token: string,
@@ -45,14 +40,14 @@ export async function fetchRouteAccess(
   clientIp: string
 ): Promise<RouteAccess | null> {
   try {
-    const { data } = await requestBackendAuth<{ permissions?: unknown; user_type?: unknown }>(
-      mePath(portal),
+    const { data } = await requestBackendAuth<{ permissions?: unknown }>(
+      '/api/v1/auth/me',
       { method: 'GET', headers: { Authorization: `Bearer ${token}` } },
       clientIp
     );
     const permissions = z.array(z.string()).safeParse(data?.permissions);
     if (!permissions.success) return null;
-    const viewer = { permissions: permissions.data, userType: resolveUserType(data.user_type, permissions.data) };
+    const viewer = { permissions: permissions.data, userType: resolveUserType(portal, permissions.data) };
     return { sub, portal, home: homeRoute(viewer), routes: allowedRoutes(viewer) };
   } catch (error) {
     logger.warn('Route access lookup failed:', error);

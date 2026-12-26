@@ -37,8 +37,8 @@ export interface BackendAuthMeData {
   roles?: string[];
   /** `<DocType>:<right>` pairs the user holds. */
   permissions?: string[] | null;
-  /** The view of the login card named by `?portal=`; null when it names none. */
-  user_type?: string | null;
+  /** Added by this app's server from its `portal` cookie: the key of the login option pressed. */
+  login_key?: string | undefined;
   profiles?: {
     grievance?: {
       active?: number;
@@ -336,7 +336,7 @@ export function mapMeToUser(d: BackendAuthMeData): User {
   // profile's own contact email comes before it.
   const email = d.login_email || grievanceProfile?.contact_email || d.user || '';
   const permissions = Array.isArray(d.permissions) ? d.permissions : undefined;
-  const userType = permissions ? resolveUserType(d.user_type, permissions) : undefined;
+  const userType = permissions ? resolveUserType(d.login_key, permissions) : undefined;
   const type = grievanceProfile?.type || (userType === 'staff' ? undefined : 'Grievance Submitter');
 
   return {

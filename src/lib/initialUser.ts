@@ -3,7 +3,6 @@ import { isSessionIdleExpired, readActiveSession } from '@/lib/activeSession';
 import { isValidMe, mapMeToUser, type BackendAuthMeData } from '@/features/auth/api/authApi';
 import type { User } from '@/features/auth/store/authSlice';
 import { backendUrl } from '@/lib/env';
-import { mePath } from '@/lib/routeAccess';
 import { PORTAL_COOKIE } from '@/lib/session';
 import { isExpired } from '@/lib/jwt';
 import { logger } from '@/lib/logger';
@@ -31,7 +30,7 @@ export async function loadInitialUser(): Promise<User | null> {
     if (!session || session.kind !== 'local' || !session.token || !session.claims) return null;
     if (isExpired(session.claims) || isSessionIdleExpired(session, cookieReader)) return null;
 
-    const response = await fetch(backendUrl(mePath(cookieReader.cookies.get(PORTAL_COOKIE)?.value ?? '')), {
+    const response = await fetch(backendUrl('/api/v1/auth/me'), {
       method: 'GET',
       headers: {
         Accept: 'application/json',
@@ -46,7 +45,7 @@ export async function loadInitialUser(): Promise<User | null> {
 
     const body = (await response.json()) as { data?: BackendAuthMeData } & BackendAuthMeData;
     const me = body?.data ?? body;
-    return isValidMe(me) ? mapMeToUser(me) : null;
+    return isValidMe(me) ? mapMeToUser({ ...me, login_key: cookieReader.cookies.get(PORTAL_COOKIE)?.value }) : null;
   } catch (error) {
     // Timeouts and an unreachable backend are expected here; the client retries.
     logger.warn('Initial user seed skipped:', error);

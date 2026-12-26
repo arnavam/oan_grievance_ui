@@ -2,7 +2,7 @@ import { ORGANISATION_ROUTE, type OrganisationKind } from '@/lib/organisationKin
 
 /**
  * What the signed-in person is shown, in two levels:
- *   1. `userType` picks the view. `/auth/me` answers it from the login card that was pressed.
+ *   1. The key of the login option that was pressed (`OAN IAM Service` id) picks the view.
  *   2. Permissions (`"<DocType>:<right>"`, `/auth/me`'s `data.permissions`) refine screens,
  *      the sidebar and buttons.
  *
@@ -69,9 +69,18 @@ const HOME_ROUTES: Record<UserType, readonly { route: string; permission: string
 
 const NO_HOME_ROUTE = '/no-access';
 
-/** The view when no login card was recorded (`/auth/me` answers `user_type: null`). */
-export function resolveUserType(userType: unknown, permissions: readonly string[]): UserType {
-  if (userType === 'submitter' || userType === 'staff') return userType;
+/** The view of each login option key. `bene` is the farmer card's key when no option is listed for it. */
+const LOGIN_VIEWS: ReadonlyMap<unknown, UserType> = new Map<unknown, UserType>([
+  ['agent', 'submitter'],
+  ['beneficiary', 'submitter'],
+  ['bene', 'submitter'],
+  ['staff', 'staff'],
+]);
+
+/** The view of `loginKey`; with no or an unknown key (`local`), the view follows the permissions. */
+export function resolveUserType(loginKey: unknown, permissions: readonly string[]): UserType {
+  const view = LOGIN_VIEWS.get(loginKey);
+  if (view) return view;
   return permissions.includes(STAFF_PERMISSION) ? 'staff' : 'submitter';
 }
 

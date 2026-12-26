@@ -16,7 +16,7 @@ export const REFRESH_TOKEN_COOKIE = 'refresh_token';
  */
 export const SESSION_REMEMBER_COOKIE = 'session_remember';
 
-/** The login card the user pressed; `/auth/me` answers the view (`user_type`) for it. */
+/** The key of the login option the user pressed; it picks the view (`features/auth/permissions.ts`). */
 export const PORTAL_COOKIE = 'portal';
 /** The routes the user may open, for `proxy.ts` (see `routeAccess.ts`). */
 export const ROUTE_ACCESS_COOKIE = 'route_access';

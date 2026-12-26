@@ -34,6 +34,19 @@ function iamUnavailable(): NextResponse {
   return NextResponse.json({ message: AUTH_MESSAGES.signInUnavailable }, { status: 503 });
 }
 
+/** `/auth/me`'s JSON with `data.login_key` set; a body that is not that shape is left as it is. */
+function addLoginKey(body: BodyInit | null, loginKey: string): BodyInit | null {
+  if (typeof body !== 'string') return body;
+  try {
+    const payload = JSON.parse(body) as { data?: Record<string, unknown> } | null;
+    if (!payload?.data) return body;
+    payload.data.login_key = loginKey;
+    return JSON.stringify(payload);
+  } catch {
+    return body;
+  }
+}
+
 async function handler(request: NextRequest, { params }: RouteContext) {
   const { path } = await params;
   return handleProxy(request, path);
@@ -82,14 +95,14 @@ async function relay(request: NextRequest, pathArray: string[], requestId: strin
   }
 
   const targetPath = pathArray.join('/');
-  let search = request.nextUrl.search;
-  const portal = request.cookies.get(PORTAL_COOKIE)?.value;
-  if (portal && targetPath.endsWith('v1/auth/me')) {
-    const params = new URLSearchParams(search);
-    params.set('portal', portal);
-    search = `?${params}`;
-  }
-  const targetUrl = `${backendUrl(targetPath)}${search}`;
+  const targetUrl = `${backendUrl(targetPath)}${request.nextUrl.search}`;
+  // `/auth/me` picks no view: the browser cannot read the `portal` cookie, so its key is added here.
+  const loginKey = targetPath.endsWith('v1/auth/me') ? request.cookies.get(PORTAL_COOKIE)?.value : undefined;
+  const toClientResponse = async (upstream: Response) => {
+    const { body, init } = await buildClientResponse(upstream, targetUrl, { proxyPrefix: '/api/proxy' });
+    const withKey = loginKey && upstream.ok ? addLoginKey(body, loginKey) : body;
+    return new NextResponse(withKey, init);
+  };
 
   // Read the body once — it can't be re-read from `request` a second time,
   // and a 401 retry below reuses this same payload against the backend.
@@ -135,15 +148,13 @@ async function relay(request: NextRequest, pathArray: string[], requestId: strin
           body: requestBody,
         });
 
-        const { body, init } = await buildClientResponse(retryResponse, targetUrl, { proxyPrefix: '/api/proxy' });
-        const nextResponse = new NextResponse(body, init);
+        const nextResponse = await toClientResponse(retryResponse);
         refreshed.apply(nextResponse);
         return nextResponse;
       }
     }
 
-    const { body, init } = await buildClientResponse(response, targetUrl, { proxyPrefix: '/api/proxy' });
-    const nextResponse = new NextResponse(body, init);
+    const nextResponse = await toClientResponse(response);
     if (renewedEarly?.status === 'renewed') renewedEarly.apply(nextResponse);
     return nextResponse;
   } catch (error) {
